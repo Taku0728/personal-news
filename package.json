@@ -1,0 +1,10 @@
+{
+  "name": "personal-news",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node build.mjs --local && node --experimental-sqlite selection.test.mjs",
+    "build": "node build.mjs"
+  },
+  "engines": { "node": "22.x" }
+}

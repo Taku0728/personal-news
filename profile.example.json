@@ -1,0 +1,11 @@
+{
+  "brief": "日々の移動や街のつくりを変えるニュースを読みたい。仕事に直接関係しなくても、音や生き物の意外な話に惹かれる。",
+  "topics": [
+    {
+      "name": "まちづくりと交通",
+      "strong": ["歩行者空間", "pedestrianization"],
+      "related": ["公共交通", "public transit"],
+      "broad": ["都市", "city"]
+    }
+  ]
+}

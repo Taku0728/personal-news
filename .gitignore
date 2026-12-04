@@ -1,0 +1,9 @@
+dist/
+node_modules/
+.DS_Store
+.sites-runtime/
+.env
+.env.*
+.dev.vars
+.dev.vars.*
+.wrangler/
