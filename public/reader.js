@@ -10,6 +10,8 @@ let editions = [];
 let votes = {};
 let selected = -1;
 let currentArticle;
+let loading = false;
+let lastLoaded = 0;
 const saving = new Set();
 const voteErrors = new Set();
 const dateValue = (iso) => new Date(iso + "T00:00:00Z");
@@ -30,6 +32,10 @@ function icon(name) {
 function route(day, articleId) {
   const url = new URL(location.href);
   url.searchParams.delete("date"); url.searchParams.delete("article");
+  if (articleId) {
+    url.pathname = "/";
+    url.searchParams.delete("view");
+  }
   if (day !== editions[0].date || articleId) url.searchParams.set("date",day);
   if (articleId) url.searchParams.set("article",articleId);
   return url;
@@ -62,14 +68,26 @@ function showIssue(index) {
   byId("date-title").replaceChildren(dateShort.format(date),element("span","",dayName.format(date)));
   byId("headlines").replaceChildren(...issue.articles.map(summaryRow));
   const finalists = issue.finalists ?? [];
-  const panel = byId("finalists");
-  panel.open = false;
-  panel.hidden = !finalists.length;
-  byId("finalist-count").textContent = finalists.length + "件";
+  const issueSearch = index === 0 ? "" : "?date=" + encodeURIComponent(issue.date);
+  byId("view-top").href = "/" + issueSearch;
+  byId("view-finalists").href = "/finalists" + issueSearch;
+  byId("issue-views").hidden = false;
+  byId("top-count").textContent = issue.articles.length + "件";
+  byId("finalist-count").textContent = issue.finalists == null ? "" : finalists.length + "件";
+  byId("finalists-empty").hidden = finalists.length > 0;
+  byId("finalists-empty").textContent = issue.finalists == null
+    ? "この号には表示できる選考記録がありません。" : "この号の候補はすべて掲載済みか、選考で除外されました。";
   byId("finalist-list").replaceChildren(...finalists.map(candidate => {
     const row = element("li");
-    row.append(externalLink("finalist-title",candidate.title,candidate.url,"link"),
-      element("small","",candidate.score.toFixed(2) + " / 10点"));
+    const link = element("a","finalist-title",candidate.title);
+    link.href = candidate.url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.append(icon("link"));
+    const label = Number.isFinite(candidate.score)
+      ? "精読済み · " + candidate.score.toFixed(2) + " / 10点" : candidate.source;
+    link.append(element("small","",label));
+    row.append(link);
     return row;
   }));
   byId("daynav").hidden = false;
@@ -95,6 +113,11 @@ function renderRoute() {
   const nextIndex = index < 0 ? 0 : index;
   if (nextIndex !== selected) showIssue(nextIndex);
   const issue = editions[selected];
+  const finalists = (location.pathname === "/finalists" || params.get("view") === "finalists") && !params.has("article");
+  byId("finalists").hidden = !finalists;
+  byId("headlines").hidden = finalists;
+  byId("view-top").setAttribute("aria-current", finalists ? "false" : "page");
+  byId("view-finalists").setAttribute("aria-current", finalists ? "page" : "false");
   const articleIndex = issue.articles.findIndex(a => a.id === params.get("article"));
   if (articleIndex !== -1) {
     openStory(issue.articles[articleIndex],articleIndex);
@@ -229,23 +252,59 @@ function openStory(article,index) {
   }
   byId("story-reader").scrollTop = 0;
 }
-async function load() {
+async function load({manual = false} = {}) {
+  if (loading) return;
+  loading = true;
+  const refresh = byId("refresh");
+  refresh.disabled = true;
+  refresh.textContent = "更新中…";
   byId("retry").hidden = true;
   byId("paper").setAttribute("aria-busy","true");
-  byId("load-status").textContent = "紙面を読み込み中…";
+  if (!editions.length) byId("load-status").textContent = "紙面を読み込み中…";
   try {
-    const response = await fetch("/api/editions", {cache:"no-store"});
+    const response = await fetch("/api/editions", {cache:"no-store", signal:AbortSignal.timeout(20000)});
     if (!response.ok) throw new Error("取得失敗");
     const data = await response.json();
-    editions = data.issues.sort((a,b) => b.date.localeCompare(a.date));
-    votes = data.votes;
+    const nextEditions = data.issues.sort((a,b) => b.date.localeCompare(a.date));
+    const changed = JSON.stringify(editions) !== JSON.stringify(nextEditions);
+    const scrollY = window.scrollY;
+    const storyScroll = byId("story-reader").scrollTop;
+    const hadEditions = editions.length > 0;
+    editions = nextEditions;
+    // 保存中・保存失敗の評価は、再取得で上書きしない。
+    const nextVotes = data.votes;
+    for (const id of new Set([...saving, ...voteErrors])) nextVotes[id] = votes[id];
+    votes = nextVotes;
+    byId("load-status").hidden = editions.length > 0 && editions.every(issue => issue.articles.length > 0);
     if (!editions.length) byId("load-status").textContent = "まだ発行された号がありません。";
-    else renderRoute();
-  } catch {
+    else if (changed) {
+      selected = -1;
+      renderRoute();
+      if (hadEditions) {
+        window.scrollTo(0,scrollY);
+        byId("story-reader").scrollTop = storyScroll;
+      }
+    }
+    if (currentArticle) refreshVoteControls(currentArticle.id);
+    lastLoaded = Date.now();
+    const today = new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Tokyo"}).format(new Date());
+    const pending = editions.length && editions[0].date < today;
+    const status = byId("refresh-status");
+    status.hidden = !pending && !manual;
+    status.textContent = pending
+      ? "本日の号はまだ発行されていません。最新の掲載は" + dateShort.format(dateValue(editions[0].date)) + "号です。"
+      : "最新の掲載を確認しました。";
+  } catch (error) {
     byId("load-status").hidden = false;
-    byId("load-status").textContent = "紙面を読み込めませんでした。";
+    byId("load-status").textContent = editions.length ? "更新できませんでした。表示中の紙面はそのまま残しています。" : "紙面を読み込めませんでした。";
     byId("retry").hidden = false;
-  } finally { byId("paper").setAttribute("aria-busy","false"); }
+    console.error("紙面を取得できませんでした",error);
+  } finally {
+    loading = false;
+    refresh.disabled = false;
+    refresh.textContent = "更新";
+    byId("paper").setAttribute("aria-busy","false");
+  }
 }
 byId("previous").addEventListener("click",() => navigateIssue(selected + 1));
 byId("next").addEventListener("click",() => navigateIssue(selected - 1));
@@ -253,7 +312,15 @@ byId("latest").addEventListener("click",() => navigateIssue(0));
 byId("archive").addEventListener("click",showArchive);
 byId("install").addEventListener("click",() => installSheet.showModal());
 byId("close-story").addEventListener("click",closeStory);
-byId("retry").addEventListener("click",load);
+byId("retry").addEventListener("click",() => load({manual:true}));
+byId("refresh").addEventListener("click",() => load({manual:true}));
+function refreshWhenVisible() {
+  if (document.visibilityState === "visible" && Date.now() - lastLoaded > 15000) load();
+}
+document.addEventListener("visibilitychange",refreshWhenVisible);
+window.addEventListener("pageshow",refreshWhenVisible);
+window.addEventListener("online",() => load());
+setInterval(refreshWhenVisible,60000);
 story.addEventListener("cancel",event => {event.preventDefault(); closeStory();});
 for (const sheet of [archiveSheet,installSheet]) {
   sheet.querySelector("[data-close]").addEventListener("click",() => sheet.close());

@@ -33,9 +33,13 @@
 <div class="app">
   <header class="mast">
     <h1><svg class="seal" aria-hidden="true"><use href="#i-seal"/></svg>News</h1>
-    <button class="quiet install" id="install" type="button"><svg class="ico"><use href="#i-add"/></svg><span>ホームに追加</span></button>
+    <div class="mast-actions">
+      <button class="quiet" id="refresh" type="button">更新</button>
+      <button class="quiet install" id="install" type="button"><svg class="ico"><use href="#i-add"/></svg><span>ホームに追加</span></button>
+    </div>
   </header>
   <main id="paper" aria-busy="true">
+    <p id="refresh-status" class="status" role="status" hidden></p>
     <div class="edition" id="edition-header" hidden>
       <div class="dateline"><span id="year"></span><span class="edition-tag" id="edition-tag"></span></div>
       <div class="datebar">
@@ -43,11 +47,15 @@
         <button class="quiet archive" id="archive" type="button"><svg class="ico"><use href="#i-calendar"/></svg>日付一覧</button>
       </div>
     </div>
+    <nav class="issue-views" id="issue-views" aria-label="表示する一覧" hidden>
+      <a href="/" id="view-top" aria-controls="headlines">おすすめ <span id="top-count"></span></a>
+      <a href="/finalists" id="view-finalists" aria-controls="finalists">最終候補 <span id="finalist-count"></span></a>
+    </nav>
     <ol class="headlines" id="headlines" aria-label="おすすめ順の見出し"></ol>
-    <details class="finalists" id="finalists" hidden>
-      <summary>最終選考に残ったほかのトピック <span id="finalist-count"></span></summary>
+    <section class="finalists" id="finalists" aria-label="おすすめ以外の最終候補" hidden>
+      <p class="status" id="finalists-empty" hidden></p>
       <ul id="finalist-list"></ul>
-    </details>
+    </section>
     <p id="load-status" class="status" role="status">紙面を読み込み中…</p>
     <button class="outline" id="retry" type="button" hidden>再読み込み</button>
   </main>

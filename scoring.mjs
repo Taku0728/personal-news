@@ -45,7 +45,7 @@ function reviewPoints({value,impact,interest}) {
 }
 
 function rankReviewed(shortlist, reviews) {
-  check(Array.isArray(shortlist) && shortlist.length <= 24, '一次選考の候補は24件までです');
+  check(Array.isArray(shortlist) && shortlist.length <= 36, '通常候補24件に精読対象を最大12件追加できます');
   check(Array.isArray(reviews) && reviews.length <= shortlist.length, '精読の結果は一次選考の候補数以内で送ってください');
   const candidateIds = new Set(shortlist.map(candidate => candidate.id));
   const reviewedIds = new Set();

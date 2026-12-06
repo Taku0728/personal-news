@@ -145,8 +145,7 @@ const mcpTools = [
   {name:'publish_edition',description:'日本時間の日付で確定した号をおすすめ順に保存します。同じ日・同じ内容の再送は安全です。',inputSchema:{type:'object',required:['edition'],properties:{edition:editionSchema,replaceIds:{type:'array',maxItems:6,items:{type:'string'},description:'依頼により既刊を作り直す時のみ。置換前の記事IDを掲載順に指定'},extendExisting:{type:'boolean',description:'既刊の記事・相対順を保持して追加するときだけtrue'}},additionalProperties:false},annotations:{destructiveHint:false,idempotentHint:true}}
 ];
 
-async function rpc(request, env) {
-  const db = env.DB;
+async function rpc(request, env, db = env.DB) {
   const message = await bodyJSON(request);
   check(record(message) && message.jsonrpc === '2.0' && typeof message.method === 'string', 'JSON-RPC 2.0を指定してください');
   const {id, method, params} = message;
@@ -165,7 +164,7 @@ async function rpc(request, env) {
       check(typeof args.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(args.date), '選考日を指定してください');
       if (params.name === 'prepare_selection') value = await prepareSelection(db,args,readerProfile(env));
       if (params.name === 'review_selection') value = await reviewSelection(db,args);
-      if (params.name === 'get_selection_record') value = await selectionRecord(db,args.date);
+      if (params.name === 'get_selection_record') value = await selectionRecord(db,args.date,args.lookupUrl);
     } else if (params.name === 'publish_edition') {
       value = await publish(db, params.arguments?.edition, params.arguments?.extendExisting,params.arguments?.replaceIds);
       console.info('news.publish', JSON.stringify(value));
@@ -185,7 +184,7 @@ async function rpc(request, env) {
 }
 
 function serveAsset(path, method) {
-  if (path === '/') path = '/index.html';
+  if (path === '/' || path === '/finalists') path = '/index.html';
   if (!Object.hasOwn(ASSETS,path)) return json({error:'見つかりません'},404);
   const {type,binary,data} = ASSETS[path];
   let payload = null;
@@ -199,17 +198,29 @@ function serveAsset(path, method) {
   return new Response(payload,{headers:{'Content-Type':type,'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Cache-Control':'private, no-cache'}});
 }
 
+// 検証でも同じ選考・発行処理を通し、書き込み先だけを専用テーブルに分ける。
+function rehearsalDatabase(db, slot) {
+  check(slot === 'a' || slot === 'b', '検証先が不正です');
+  return {
+    prepare(sql) {
+      return db.prepare(sql.replace(/\b(editions|selection_runs)\b/g, 'rehearsal_' + slot + '_$1'));
+    },
+    batch(statements) { return db.batch(statements); }
+  };
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const {method} = request;
     try {
-      if (url.pathname === '/mcp' || url.pathname === '/editorial/rpc') {
+      const rehearsal = /^\/editorial\/rehearsal\/([ab])\/rpc$/.exec(url.pathname);
+      if (url.pathname === '/mcp' || url.pathname === '/editorial/rpc' || rehearsal) {
         check(method === 'POST', 'POSTを使用してください', 405);
         const origin = request.headers.get('Origin');
         check(!origin || origin === url.origin, '送信元を確認できません', 403);
         // 非公開Siteの入口で、所有者または認証済みサービスだけが許可される。
-        return await rpc(request, env);
+        return await rpc(request, env, rehearsal ? rehearsalDatabase(env.DB, rehearsal[1]) : env.DB);
       }
       if (url.pathname.startsWith('/api/')) {
         check(!!request.headers.get('oai-authenticated-user-id'), 'サインインしてください', 401);

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { cp, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -34,6 +35,10 @@ async function collect(directory, prefix = '') {
 
 await collect(join(root, 'public'));
 if (!assets['/index.html']) throw new Error('入口のHTMLがありません');
+for (const path of ['/reader.js','/style.css']) {
+  const version = createHash('sha256').update(assets[path].data).digest('hex').slice(0,12);
+  assets['/index.html'].data = assets['/index.html'].data.replace('"'+path+'"','"'+path+'?v='+version+'"');
+}
 const modules = ['feeds.mjs', 'shortlist.mjs', 'scoring.mjs', 'selection.mjs', 'worker.mjs'];
 const program = (await Promise.all(modules.map(name => readFile(join(root, name), 'utf8')))).join('\n');
 const dist = join(root, 'dist');

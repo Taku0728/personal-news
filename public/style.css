@@ -16,6 +16,8 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-off
 .quiet,.outline,.text-link,.square{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;text-decoration:none}
 .quiet{font-size:.875rem;font-weight:600;color:var(--muted);padding:4px 0}
 .install{font-size:.8125rem}
+.mast-actions{display:flex;align-items:center;gap:16px}
+#refresh{min-width:44px}
 .edition{padding:24px 0 18px}
 .dateline{display:flex;align-items:center;gap:10px;font-size:.875rem;line-height:1.3;letter-spacing:.045em;font-weight:550;color:var(--muted)}
 .edition-tag{color:var(--accent);font-weight:700;border-left:1px solid #aaa9a2;padding-left:10px;font-size:.8125rem}
@@ -85,11 +87,13 @@ body:has(dialog[open]){overflow:hidden}
 @media(max-width:350px){.app{padding-left:15px;padding-right:15px}.headlines button{grid-template-columns:1.45rem 1fr 10px;gap:7px}.datebar h2{gap:4px}.daynav-inner{gap:4px}}
 @media(display-mode:standalone){.install{display:none}}
 
-.finalists {margin:1.5rem 0 .5rem}
-.finalists summary {cursor:pointer;padding:.7rem 0;font-weight:650;line-height:1.5}
-.finalists summary span {color:var(--muted);font-size:.875rem;margin-left:.35rem}
+.issue-views{display:flex;gap:4px;margin-bottom:12px;border-bottom:1px solid var(--line)}
+.issue-views a{display:flex;align-items:center;justify-content:center;gap:.4em;flex:1;min-height:48px;padding:6px 8px;text-decoration:none;border-bottom:3px solid transparent;font-size:.96rem;color:var(--muted)}
+.issue-views a[aria-current="page"]{color:var(--ink);border-color:var(--accent);font-weight:700}
+.issue-views span{font-size:.8rem;font-variant-numeric:tabular-nums}
+.finalists{margin:0 0 1rem}
 .finalists ul {margin:0;padding:0;list-style:none}
-.finalists li {border-top:1px solid var(--line);padding:.85rem 0;display:grid;gap:.2rem}
-.finalist-title {color:var(--ink);text-decoration:none;font-weight:600;overflow-wrap:anywhere}
+.finalists li {border-top:1px solid var(--line)}
+.finalist-title {display:block;padding:.85rem 0;min-height:48px;color:var(--ink);text-decoration:none;font-weight:600;overflow-wrap:anywhere}
 .finalist-title .ico {margin-left:.4em;color:var(--accent);width:.9em;height:.9em}
-.finalists small {color:var(--muted);font-variant-numeric:tabular-nums}
+.finalists small {display:block;margin-top:.2rem;font-weight:400;color:var(--muted);font-variant-numeric:tabular-nums}

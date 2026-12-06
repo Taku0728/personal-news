@@ -1,5 +1,8 @@
 // 見出しの配信元を固定し、個人の語彙や評価は外部に送らない。
 const headlineFeeds = [
+  ['note 今日の注目記事', 'social', 'https://note.com/notemagazine/m/mf2e92ffd6658/rss'],
+  ['はてなブックマーク', 'social', 'https://b.hatena.ne.jp/hotentry.rss'],
+  ['Hacker News', 'social', 'https://news.ycombinator.com/rss'],
   ['NHK 主要', 'broad', 'https://news.web.nhk/n-data/conf/na/rss/cat0.xml'],
   ['NHK 経済', 'broad', 'https://news.web.nhk/n-data/conf/na/rss/cat5.xml'],
   ['BBC World', 'broad', 'https://feeds.bbci.co.uk/news/world/rss.xml'],

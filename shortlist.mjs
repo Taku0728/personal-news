@@ -156,7 +156,7 @@ function shortlistHeadlines(candidates, issues, votes, date, profile) {
     }
   }
   const feedback = headlineFeedback(issues, votes, date,topics);
-  const streamOrder = {primary:0,interest:1,discovery:2,broad:3};
+  const streamOrder = {primary:0,interest:1,discovery:2,broad:3,social:4};
   const urls = new Map(), clusters = [], index = new HeadlineIndex();
   const ordered = candidates.slice().sort((a,b) => (streamOrder[a.stream] - streamOrder[b.stream]) ||
     b.publishedAt.localeCompare(a.publishedAt) || a.url.localeCompare(b.url) || a.title.localeCompare(b.title));
@@ -177,7 +177,7 @@ function shortlistHeadlines(candidates, issues, votes, date, profile) {
     urls.set(url,match ?? clusters.length - 1);
     cluster.urls.add(url);
     cluster.routes.add(item.stream);
-    cluster.publishers.add(item.source.replace(/^NHK .+$/, 'NHK'));
+    if (item.stream !== 'social') cluster.publishers.add(item.source.replace(/^NHK .+$/, 'NHK'));
   }
 
   const midnight = Date.parse(date + 'T00:00:00+09:00');
@@ -185,7 +185,7 @@ function shortlistHeadlines(candidates, issues, votes, date, profile) {
     const {topic,tier} = headlineInterest(item.title,topics);
     const ageDays = Math.max(0, (Math.min(Date.now(), midnight + 86400_000) - Date.parse(item.publishedAt)) / 86400000);
     const freshness = 1.6 / (1 + ageDays / 2);
-    const coverage = .35 * Math.min(3,publishers.size - 1);
+    const coverage = .35 * Math.max(0,Math.min(3,publishers.size - 1));
     const prior = feedback.get(topic) ?? 0;
     const score = tier + freshness + coverage + prior + (routes.has('primary') ? .35 : 0);
     return {
